@@ -20,25 +20,27 @@ export const BLOCKS = {
 // Stage 1 questions: which tag makes this part of the page?
 // hint = the friendly word shown under each tag for the younger classes.
 export const ITEMS = {
-  title: { block: "title", need: "The big main title at the top of the page", icon: "📢", answer: "h1", easy: ["p", "img"], hard: ["title", "header", "h6"] },
-  tagline: { block: "tagline", need: "A sentence that describes the event", icon: "💬", answer: "p", easy: ["h1", "img"], hard: ["li", "text", "para"] },
-  image: { block: "image", need: "A picture of the event hall", icon: "🖼️", answer: "img", easy: ["p", "ul"], hard: ["image", "pic", "src"] },
-  list: { block: "list", need: "A bullet-point list of the activities", icon: "📋", answer: "ul", easy: ["h1", "img"], hard: ["li", "list", "bullet"] },
-  button: { block: "button", need: "A button people can press to join in", icon: "🔘", answer: "button", easy: ["p", "h1"], hard: ["btn", "click", "press"] },
-  link: { block: "link", need: "A link that opens the registration page", icon: "🔗", answer: "a", easy: ["p", "img"], hard: ["link", "href", "url"] },
-  input: { block: "input", need: "A box where visitors type their Quizmas ID", icon: "⌨️", answer: "input", easy: ["p", "h1"], hard: ["textbox", "type", "form"] },
-  tabTitle: { block: "tabTitle", need: "The page name shown on the browser tab (not on the page itself)", icon: "🗂️", answer: "title", easy: ["h1", "p"], hard: ["h1", "head", "header"] },
+  title: { block: "title", code: '<▢>Quizmas Event Day</▢>', need: "The big main title at the top of the page", icon: "📢", answer: "h1", easy: ["p", "img"], hard: ["title", "header", "h6"] },
+  tagline: { block: "tagline", code: '<▢>Games, coding and prizes for every class!</▢>', need: "A sentence that describes the event", icon: "💬", answer: "p", easy: ["h1", "img"], hard: ["li", "text", "para"] },
+  image: { block: "image", code: '<▢ src="quizmas-hall.svg" alt="Students cheering">', need: "A picture of the event hall", icon: "🖼️", answer: "img", easy: ["p", "ul"], hard: ["image", "pic", "src"] },
+  list: { block: "list", code: '<▢>\n  <li>Coding challenge</li>\n  <li>Design contest</li>\n</▢>', need: "A bullet-point list of the activities", icon: "📋", answer: "ul", easy: ["h1", "img"], hard: ["li", "list", "bullet"] },
+  button: { block: "button", code: '<▢>Join the fun</▢>', need: "A button people can press to join in", icon: "🔘", answer: "button", easy: ["p", "h1"], hard: ["btn", "click", "press"] },
+  link: { block: "link", code: '<▢ href="register.html">Register now</▢>', need: "A link that opens the registration page", icon: "🔗", answer: "a", easy: ["p", "img"], hard: ["link", "href", "url"] },
+  input: { block: "input", code: '<▢ type="text" placeholder="Your Quizmas ID">', need: "A box where visitors type their Quizmas ID", icon: "⌨️", answer: "input", easy: ["p", "h1"], hard: ["textbox", "type", "form"] },
+  headTag: { block: null, code: '<html>\n  <▢>\n    <title>Quizmas Event Day</title>\n  </▢>\n  <body> … </body>\n</html>', need: "The part of the page that holds page information, like the tab <title>. It isn't shown on the page.", icon: "🧠", answer: "head", easy: ["body", "footer"], hard: ["header", "body", "footer"] },
+  voidTag: { block: null, code: '<▢ src="quizmas-hall.svg" alt="Students cheering">\n<!-- no closing tag needed! -->', need: "Which element is “empty” (void): it never has a closing tag?", icon: "🚪", answer: "img", easy: ["p", "h1"], hard: ["p", "ul", "button"] },
+  tabTitle: { block: "tabTitle", code: '<head>\n  <▢>Quizmas Event Day</▢>\n</head>', need: "The page name shown on the browser tab (not on the page itself)", icon: "🗂️", answer: "title", easy: ["h1", "p"], hard: ["h1", "head", "header"] },
 };
 export const TAG_HINT = {
   h1: "big heading", h6: "tiny heading", p: "paragraph", img: "image", ul: "bullet list", li: "one list item", button: "button",
-  a: "link", input: "type-in box", title: "tab title", header: "top section", head: "page info", span: "inline text",
+  a: "link", input: "type-in box", title: "tab title", header: "top section", head: "page info", body: "visible page", footer: "bottom section", span: "inline text",
 };
 // Why a wrong choice is wrong (shown after a wrong tap).
 export const WHY = {
   h1: "<h1> is the biggest heading.", h6: "<h6> is the smallest heading.", p: "<p> is a paragraph of text.", img: "<img> shows a picture.",
   ul: "<ul> makes a bullet-point list.", li: "<li> is one item inside a list.", button: "<button> makes a button.", a: "<a> makes a link.",
   input: "<input> makes a box to type in.", title: "<title> names the browser tab.", header: "<header> is a section, not a heading.",
-  head: "<head> holds page information, not visible content.", link: "<link> connects a stylesheet; it is not a clickable link.",
+  head: "<head> holds page information, not visible content.", body: "<body> holds everything you SEE on the page, not the page info.", footer: "<footer> is the bottom section of the page.", link: "<link> connects a stylesheet; it is not a clickable link.",
   href: "href is an attribute, not a tag.", src: "src is an attribute, not a tag.", url: "There is no <url> tag.", image: "There is no <image> tag. Pictures use <img>.",
   pic: "There is no <pic> tag.", list: "There is no <list> tag.", bullet: "There is no <bullet> tag.", btn: "There is no <btn> tag.",
   click: "There is no <click> tag.", press: "There is no <press> tag.", textbox: "There is no <textbox> tag.", type: "type is an attribute, not a tag.",

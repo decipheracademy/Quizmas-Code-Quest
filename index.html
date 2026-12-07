@@ -37,7 +37,8 @@
   <div class="intro-inner" id="introInner" hidden>
     <p class="track-tag">Coding Track · Game 1 · Levels for Basic 1 to SS 3</p>
     <h1 class="title"><span>CODE QUEST</span><span>BUILD THE PAGE</span></h1>
-    <p class="objective">The Quizmas Event Day needs a webpage! Choose the right HTML tags, put the page together, then add the details and see it come to life.</p>
+    <div class="intro-guide"><div class="g-face"><svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="4" x2="32" y2="12" stroke="#f6c453" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="5" r="4" fill="#f6c453"/><rect x="10" y="12" width="44" height="36" rx="12" fill="#4fc3f7"/><rect x="16" y="19" width="32" height="20" rx="8" fill="#061a3a"/><circle class="eye" cx="25" cy="29" r="4" fill="#86efac"/><circle class="eye" cx="39" cy="29" r="4" fill="#86efac"/><path class="mouth" d="M26 35 Q32 39 38 35" stroke="#86efac" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="4" y="24" width="6" height="12" rx="3" fill="#1565c0"/><rect x="54" y="24" width="6" height="12" rx="3" fill="#1565c0"/><rect x="20" y="48" width="24" height="10" rx="4" fill="#1565c0"/><text x="32" y="56" text-anchor="middle" font-size="7" font-family="monospace" font-weight="700" fill="#fff">&lt;/&gt;</text></svg></div><div class="g-bubble"><b>Pixel</b><p>Hi, I'm Pixel, your web-workshop guide! The Quizmas Event Day needs a webpage. Choose the right HTML tags, put the page together, then add the details. Here's the page we'll build:</p></div></div>
+    <div class="target"><div class="mini-browser"><div class="ed-bar light"><i></i><i></i><i></i><span>🎯 Target: Quizmas Event Day</span></div><iframe id="targetFrame" title="The webpage you will build" sandbox="allow-scripts" tabindex="-1"></iframe></div></div>
     <ul class="steps-mini">
       <li><b>1</b>Choose the blocks</li>
       <li><b>2</b>Assemble the page</li>
@@ -78,6 +79,8 @@
   </header>
   <div class="work" id="work">
     <div class="bench">
+      <div class="guide" id="guide"><div class="g-face" id="gFace"><svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="4" x2="32" y2="12" stroke="#f6c453" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="5" r="4" fill="#f6c453"/><rect x="10" y="12" width="44" height="36" rx="12" fill="#4fc3f7"/><rect x="16" y="19" width="32" height="20" rx="8" fill="#061a3a"/><circle class="eye" cx="25" cy="29" r="4" fill="#86efac"/><circle class="eye" cx="39" cy="29" r="4" fill="#86efac"/><path class="mouth" d="M26 35 Q32 39 38 35" stroke="#86efac" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="4" y="24" width="6" height="12" rx="3" fill="#1565c0"/><rect x="54" y="24" width="6" height="12" rx="3" fill="#1565c0"/><rect x="20" y="48" width="24" height="10" rx="4" fill="#1565c0"/><text x="32" y="56" text-anchor="middle" font-size="7" font-family="monospace" font-weight="700" fill="#fff">&lt;/&gt;</text></svg></div><div class="g-bubble"><b>Pixel</b><p id="guideText">Hi!</p></div></div>
+      <div class="progress" id="progress"><span id="progLabel">🧱 Page built 0%</span><div class="pbar"><i id="progBar"></i></div><span class="streak-tag" id="streakTag"></span></div>
       <div class="bench-body" id="benchBody"></div>
       <div class="bench-actions" id="benchActions"></div>
     </div>
@@ -86,6 +89,7 @@
         <i></i><i></i><i></i>
         <span class="br-tab" id="tabTitle">Untitled</span>
         <span class="grow"></span>
+        <button class="br-btn" id="targetBtn" aria-pressed="false">🎯 Target</button>
         <button class="br-btn" id="viewBtn" aria-pressed="false">&lt;/&gt; Code</button>
         <button class="br-btn br-toggle" id="browserToggle" aria-label="Show or hide the preview">▾</button>
       </div>
@@ -109,6 +113,7 @@
       <h2 id="levelTitle">Pro Web Builder</h2>
       <p class="who" id="resultsName"></p>
       <div class="big-score"><b id="scoreNum">0</b><span>/ 100</span></div>
+      <p class="status-line" id="statusLine"></p>
       <ul class="bars" id="bars"></ul>
       <div class="fb good"><b>✔ What went well</b><p id="fbGood"></p></div>
       <div class="fb tip"><b>➜ Try this next time</b><p id="fbWork"></p></div>

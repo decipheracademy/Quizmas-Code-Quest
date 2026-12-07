@@ -116,6 +116,7 @@ function showIntro() {
     await gsap.to("#typerWrap", { opacity: 0, duration: 0.35 });
     $("typerWrap").hidden = true;
     $("introInner").hidden = false;
+    $("targetFrame").srcdoc = targetPage(SETTINGS.designer, "body{zoom:.6}");
     gsap.from(".title span", { scale: 0.2, opacity: 0, duration: 0.6, stagger: 0.15, ease: "back.out(2)" });
     gsap.from(".objective, .steps-mini li", { y: 16, opacity: 0, duration: 0.35, stagger: 0.08, delay: 0.35 });
     gsap.from("#startBtn", { scale: 0, duration: 0.45, delay: 0.8, ease: "back.out(2.2)" });
@@ -174,7 +175,13 @@ function startGame() {
   S.sel = null;
   S.card = null;
   S.inTime = { 1: false, 2: false, 3: false };
+  S.streak = 0;
+  S.bestStreak = 0;
+  S.attrHistory = [];
   S.startedAt = performance.now();
+  targetMode = false;
+  $("targetBtn").setAttribute("aria-pressed", "false");
+  $("targetBtn").textContent = "🎯 Target";
   audio.stopMusic();
   $("bandTag").innerHTML = `${S.grade.label} · ${S.band.name} <span class="band-stars">${"★".repeat(S.band.stars)}</span>`;
   show("game");
@@ -186,6 +193,7 @@ let codeMode = false;
 function zonesNow() { return B().zones.map((z) => ({ key: z.key, parent: z.parent, label: S.labels[z.key], blocks: S.placed[z.key] })); }
 function pageNow() { const autoTitle = !B().items.includes("tabTitle"); return S.stage <= 1 ? { flat: S.chosen, autoTitle } : { zones: zonesNow(), autoTitle }; }
 function refreshFrame(flash = true) {
+  if (targetMode) { targetMode = false; $("targetBtn").setAttribute("aria-pressed", "false"); $("targetBtn").textContent = "🎯 Target"; }
   const p = pageNow();
   $("frame").srcdoc = pageHtml({ ...p, attrs: S.attrs, baseHref: BASE });
   // a <title> anywhere names the browser tab
@@ -257,15 +265,99 @@ function setStage(n, title) {
 const body = (html) => { $("benchBody").innerHTML = html; };
 const actions = (html) => { $("benchActions").innerHTML = html; };
 
+// ---------------------------------------------------------------- Pixel the guide, progress and the target page
+const PRAISE = ["Brilliant!", "Spot on!", "Yes! That's it.", "Great coding!", "Nailed it!", "Perfect!"];
+let guideTimer = null;
+function say(text, mood = "") {
+  const g = $("guide"), t = $("guideText");
+  if (!g) return;
+  g.className = "guide " + mood;
+  clearInterval(guideTimer);
+  if (reduceMotion) { t.textContent = text; return; }
+  let i = 0;
+  t.textContent = "";
+  guideTimer = setInterval(() => { i += 2; t.textContent = text.slice(0, i); if (i >= text.length) clearInterval(guideTimer); }, 18);
+  gsap.fromTo("#gFace", { y: 0 }, { y: -6, duration: 0.18, yoyo: true, repeat: 1, ease: "power1.out" });
+}
+// How much of the page is built, across all three stages.
+function updateProgress() {
+  const set = B();
+  const total = set.items.length + SC.allBlocks(set).length + set.zones.length + set.slots.length;
+  let done = S.tries.filter((t) => t != null).length;
+  if (S.stage >= 2) done += SC.allBlocks(set).length - S.tray.length + Object.values(S.labels).filter(Boolean).length;
+  if (S.stage >= 3) done += set.slots.filter((s) => S.attrs[s]).length;
+  const pct = Math.round((done / total) * 100);
+  $("progLabel").textContent = `🧱 Page built ${pct}%`;
+  $("progBar").style.width = pct + "%";
+  $("streakTag").textContent = S.streak >= 2 ? `🔥 ${S.streak} in a row` : "";
+}
+function popPoints(x, y, pts) {
+  const p = document.createElement("div");
+  p.className = "pts-pop";
+  p.textContent = `+${Math.round(pts * 10) / 10}`;
+  p.style.left = x + "px";
+  p.style.top = y + "px";
+  document.body.appendChild(p);
+  gsap.to(p, { y: -60, opacity: 0, duration: 1.1, ease: "power2.out", onComplete: () => p.remove() });
+}
+function targetPage(set = B(), extraCss = "") {
+  const zones = set.zones.map((z) => ({ key: z.key, parent: z.parent, label: z.key, blocks: z.blocks }));
+  return pageHtml({ zones, attrs: FULL_ATTRS, baseHref: BASE, autoTitle: !set.items.includes("tabTitle"), extraCss });
+}
+let targetMode = false;
+$("targetBtn").addEventListener("click", () => {
+  targetMode = !targetMode;
+  $("targetBtn").setAttribute("aria-pressed", String(targetMode));
+  $("targetBtn").textContent = targetMode ? "👁 Mine" : "🎯 Target";
+  if (targetMode && codeMode) { codeMode = false; $("viewBtn").setAttribute("aria-pressed", "false"); $("viewBtn").textContent = "</> Code"; $("codeView").hidden = true; }
+  if (targetMode) { $("frame").srcdoc = targetPage(); toast("🎯 This is the finished page you're building."); }
+  else refreshFrame(false);
+});
+
+// A drag helper for the tag cards in Stage 1 (drop onto [data-dropzone], or just tap).
+function dragCard(e, el, onDrop, onTap) {
+  e.preventDefault();
+  audio.unlock();
+  const sx = e.clientX, sy = e.clientY, r0 = el.getBoundingClientRect();
+  let ghost = null, moved = false, zone = null;
+  const mv = (ev) => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return;
+    if (!moved) { moved = true; ghost = el.cloneNode(true); ghost.classList.add("ghost"); ghost.style.width = r0.width + "px"; document.body.appendChild(ghost); el.classList.add("lifted"); }
+    ghost.style.left = ev.clientX - r0.width / 2 + "px";
+    ghost.style.top = ev.clientY - r0.height / 2 + "px";
+    document.querySelectorAll(".hot").forEach((x) => x.classList.remove("hot"));
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    zone = under && under.closest("[data-dropzone]");
+    if (zone) document.querySelectorAll("[data-dropzone]").forEach((z) => z.classList.add("hot"));
+  };
+  const up = () => {
+    window.removeEventListener("pointermove", mv);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", up);
+    document.querySelectorAll(".hot").forEach((x) => x.classList.remove("hot"));
+    el.classList.remove("lifted");
+    if (!moved) { onTap(el); return; }
+    const ok = zone ? onDrop(el) : false;
+    if (ok === false && ghost) gsap.to(ghost, { left: r0.left, top: r0.top, duration: 0.35, ease: "back.out(1.6)", onComplete: () => ghost.remove() });
+    else if (ghost) ghost.remove();
+  };
+  window.addEventListener("pointermove", mv);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", up);
+}
+
 // ---------------------------------------------------------------- STAGE 1: choose the right building blocks
 async function stage1() {
   setStage(1, "Choose the Blocks");
   refreshFrame(false);
+  updateProgress();
   body("");
   actions("");
+  say("Hi, I'm Pixel! A webpage uses HTML for its structure, CSS for its style and JavaScript to make it interactive. Today we're building with HTML!", "happy");
   await stageCard(1, "Choose the Blocks", B().words.s1);
   const set = B();
   const items = set.items.map((k) => ITEMS[k]);
+  const perItem = 30 / items.length;
   let qi = 0, wrong = 0, revealed = false, done = false, locked = false;
   const options = (it) => {
     const n = set.options - 1;
@@ -273,64 +365,81 @@ async function stage1() {
     return shuffle([it.answer, ...d.filter((x) => x !== it.answer)]);
   };
   const dots = () => `<div class="dots">${items.map((_, i) => `<i class="${i < qi ? (S.tries[i] === 0 ? "ok" : S.tries[i] === 1 ? "half" : "miss") : i === qi ? "on" : ""}"></i>`).join("")}</div>`;
+  const codeHtml = (it, fill) => esc(it.code).split("▢").join(fill ? `<span class="gap fixed">${esc(fill)}</span>` : '<span class="gap" data-dropzone="tag">?</span>');
   const ask = () => {
     const it = items[qi];
     wrong = 0;
     revealed = false;
     locked = false;
     body(`${dots()}
-      <div class="need"><span class="ico">${it.icon}</span><div><small>Part ${qi + 1} of ${items.length}</small><b>${it.need}</b></div></div>
-      <p>Which tag makes this?</p>
-      <div class="tag-opts">${options(it).map((t) => `<button class="tag-opt" data-tag="${t}"><code>&lt;${t}&gt;</code>${set.hints && TAG_HINT[t] ? `<span>${TAG_HINT[t]}</span>` : ""}</button>`).join("")}</div>
-      <p class="why" id="why"></p>`);
+      <div class="need"><span class="ico">${it.icon}</span><div><small>Part ${qi + 1} of ${items.length}</small><b>${esc(it.need)}</b></div></div>
+      <pre class="snippet" id="snip"><span class="file">index.html</span>${codeHtml(it)}</pre>`);
+    actions(`<div class="fix-dock"><p class="why" id="why"></p>
+      <div class="tray tag-tray">${options(it).map((t) => `<button class="tag-opt" data-tag="${t}"><code>&lt;${t}&gt;</code>${set.hints && TAG_HINT[t] ? `<span>${TAG_HINT[t]}</span>` : ""}</button>`).join("")}</div></div>`);
     gsap.from(".tag-opt", { y: 14, opacity: 0, duration: 0.3, stagger: 0.06 });
+    if (qi > 0) say(it.block === null ? "Here's a tricky one about how HTML works. Drag the right tag into the code." : `Next: ${it.need.charAt(0).toLowerCase() + it.need.slice(1)}. Which tag makes it?`);
+    else say("Drag the tag that makes this part into the gap in the code. You can also just tap it.");
   };
   const next = () => {
     qi++;
     if (qi >= items.length) return finish("done");
     ask();
   };
-  $("benchBody").onclick = (e) => {
-    const b = e.target.closest(".tag-opt");
-    if (!b || locked || done) return;
-    audio.unlock();
+  const judge = (b) => {
+    if (locked || done) return false;
     const it = items[qi];
     if (b.dataset.tag === it.answer) {
       locked = true;
       b.classList.add("right");
       S.tries[qi] = revealed ? 2 : Math.min(2, wrong);
+      const first = S.tries[qi] === 0;
+      S.streak = first ? S.streak + 1 : 0;
+      S.bestStreak = Math.max(S.bestStreak, S.streak);
+      $("snip").innerHTML = `<span class="file">index.html</span>${codeHtml(it, it.answer)}`;
       $("why").className = "why ok";
       $("why").textContent = `✔ <${it.answer}> is right!`;
+      say(`${PRAISE[Math.floor(Math.random() * PRAISE.length)]} ${WHY[it.answer] || ""}`, "happy");
       sfx.chime();
-      const r = b.getBoundingClientRect();
+      const g = document.querySelector("#snip .gap") || b;
+      const r = g.getBoundingClientRect();
       burst(r.left + r.width / 2, r.top + r.height / 2, ["✦", "★", "</>"], 10);
-      S.chosen.push(it.block);
+      popPoints(r.left + r.width / 2, r.top, perItem * (S.tries[qi] === 0 ? 1 : S.tries[qi] === 1 ? 0.5 : 0));
+      if (it.block) S.chosen.push(it.block);
       refreshFrame();
-      setTimeout(next, 750);
-    } else {
-      wrong++;
-      b.classList.add("wrong");
-      sfx.wrong();
-      gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.3, ease: "elastic.out(1, 0.3)" });
-      $("why").className = "why";
-      $("why").textContent = `✖ ${WHY[b.dataset.tag] || `<${b.dataset.tag}> isn't the one.`}`;
-      if (wrong >= 2 && !revealed) {
-        revealed = true;
-        const right = $("benchBody").querySelector(`[data-tag="${it.answer}"]`);
-        right.classList.add("reveal");
-        $("why").textContent += ` The right tag is <${it.answer}>. Tap it to continue.`;
-      }
+      updateProgress();
+      setTimeout(next, 1100);
+      return true;
     }
+    wrong++;
+    S.streak = 0;
+    updateProgress();
+    b.classList.add("wrong");
+    sfx.wrong();
+    gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.3, ease: "elastic.out(1, 0.3)" });
+    $("why").className = "why";
+    $("why").textContent = `✖ ${WHY[b.dataset.tag] || `<${b.dataset.tag}> isn't the one.`}`;
+    say(`Hmm, not quite. ${WHY[b.dataset.tag] || ""} Try another one!`, "oops");
+    if (wrong >= 2 && !revealed) {
+      revealed = true;
+      $("benchActions").querySelector(`[data-tag="${it.answer}"]`)?.classList.add("reveal");
+      $("why").textContent += ` The glowing tag is the right one. Drag it in.`;
+    }
+    return false;
+  };
+  $("benchActions").onpointerdown = (e) => {
+    const b = e.target.closest(".tag-opt");
+    if (!b || b.classList.contains("wrong") || locked || done) return;
+    dragCard(e, b, judge, judge);
   };
   const finish = (why) => {
     if (done) return;
     done = true;
     stopTimer();
-    $("benchBody").onclick = null;
+    $("benchActions").onpointerdown = null;
     if (why !== "time") S.inTime[1] = true;
     else {
       // anything not answered gets no marks, but the page still gets its blocks
-      for (let i = qi; i < items.length; i++) { if (S.tries[i] == null) S.tries[i] = 2; if (!S.chosen.includes(items[i].block)) S.chosen.push(items[i].block); }
+      for (let i = qi; i < items.length; i++) { if (S.tries[i] == null) S.tries[i] = 2; if (items[i].block && !S.chosen.includes(items[i].block)) S.chosen.push(items[i].block); }
       toast("Time's up! Let's put the page together.");
     }
     setTimeout(stage2, why === "time" ? 900 : 300);
@@ -363,6 +472,7 @@ async function stage2() {
   S.sel = null;
   render2();
   refreshFrame(false);
+  say(set.live ? "Now let's put the page together! Tap each ? to name the box, then drag the blocks in. Green means correct." : "Time to structure the page. Name each section with the right semantic tag, then drag the blocks into place and order.", "happy");
   await stageCard(2, "Assemble the Page", set.words.s2);
   let done = false;
   const finish = (why) => {
@@ -412,6 +522,7 @@ function render2() {
   body(`<p>${S.sel ? "Now tap a box to put the block there, or drag it." : "Tap a <b>?</b> to name each box. Then drag a block into a box (or tap the block, then tap the box)."}</p>
     <div class="tray ${S.tray.length ? "" : "empty"}" data-drop="tray">${S.tray.map(blk).join("")}</div>
     <div class="zones">${set.zones.filter((z) => !z.parent).map(zone).join("")}</div>`);
+  updateProgress();
   actions(`<button class="tool" id="undo2" ${S.history.length ? "" : "disabled"}>↶ <span>Undo</span></button><button class="tool" id="reset2">⟲ <span>Reset</span></button><span class="grow"></span><button class="btn btn-sky small" id="done2">Done building ›</button>`);
 }
 // label pop-up
@@ -567,6 +678,7 @@ async function stage3() {
   S.card = null;
   render3();
   refreshFrame(false);
+  say("Last step: the details! Attributes go inside the opening tag. Drag each one into its gap, then we'll preview the page.", "happy");
   await stageCard(3, "Add the Details", B().words.s3);
   let done = false;
   const finish = (why) => {
@@ -581,6 +693,7 @@ async function stage3() {
   $("benchActions").onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.id === "undo3" && S.attrHistory.length) { S.attrs = JSON.parse(S.attrHistory.pop()); sfx.pop(); render3(); refreshFrame(); return; }
     if (b.id === "done3") {
       const empty = B().slots.filter((s) => !S.attrs[s]).length;
       if (empty && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Finish anyway ›"; toast(`${empty} gap${empty > 1 ? "s are" : " is"} still empty.`); return; }
@@ -609,12 +722,14 @@ function render3() {
   const ids = Object.keys(BLOCKS).filter((id) => (BLOCKS[id].slots || []).some((sl) => set.slots.includes(sl.id)));
   const filled = set.slots.filter((s) => S.attrs[s]).length;
   body(`<p>Drag an attribute into each <b>?</b> gap (or tap the attribute, then tap the gap). Tap a filled gap to empty it. ${filled}/${set.slots.length} filled.</p>
-    <div class="attr-lines">${ids.map(lineFor).join("")}</div>
+    <div class="attr-lines">${ids.map(lineFor).join("")}</div>`);
+  actions(`<div class="fix-dock"><p class="ainfo">${S.card ? (ATTR_INFO[S.card] ? "💡 " + ATTR_INFO[S.card] : `💡 “${S.card}”: is that a real attribute for these tags?`) : "💡 Tap an attribute to see what it does."}</p>
     <div class="cards">${set.cards.map((a) => `<button class="acard ${S.card === a ? "sel" : ""}" data-attr="${a}">${a}</button>`).join("")}</div>
-    <p class="ainfo">${S.card ? (ATTR_INFO[S.card] ? "💡 " + ATTR_INFO[S.card] : `💡 “${S.card}” — is that a real attribute for these tags?`) : "💡 Tap an attribute to see what it does."}</p>`);
-  actions(`<span class="grow"></span><button class="btn btn-gold small" id="done3">Preview my page ›</button>`);
+    <div class="dock-row"><button class="tool" id="undo3" ${S.attrHistory.length ? "" : "disabled"}>↶ <span>Undo</span></button><span class="grow"></span><button class="btn btn-gold small" id="done3">Preview my page ›</button></div></div>`);
+  updateProgress();
 }
 function placeAttr(slot, attr) {
+  S.attrHistory.push(JSON.stringify(S.attrs));
   S.attrs[slot] = attr;
   if (attr !== SC.slotWant(slot)) S.wrongDrops++;
   S.card = null;
@@ -623,15 +738,24 @@ function placeAttr(slot, attr) {
   refreshFrame();
   const want = SC.slotWant(slot);
   if (B().live) {
-    if (attr === want) { sfx.chime(); const el = document.querySelector(`[data-slot="${slot}"]`); if (el) { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, ["✦", "★"], 8); } }
-    else sfx.wrong();
+    if (attr === want) {
+      sfx.chime();
+      say(`${PRAISE[Math.floor(Math.random() * PRAISE.length)]} ${ATTR_INFO[attr]}.`, "happy");
+      const el = document.querySelector(`[data-slot="${slot}"]`);
+      if (el) { const r = el.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, ["✦", "★"], 8); popPoints(r.left + r.width / 2, r.top, 25 / B().slots.length); }
+    } else { sfx.wrong(); say(ATTR_INFO[attr] ? `Hmm. Remember: ${ATTR_INFO[attr]}. Does that fit here?` : `“${attr}” isn't a real attribute for this tag. Try another!`, "oops"); }
   }
 }
 function tapSlot(slot) {
   if (S.card) { placeAttr(slot, S.card); return; }
-  if (S.attrs[slot]) { delete S.attrs[slot]; sfx.pop(); render3(); refreshFrame(); }
+  if (S.attrs[slot]) { S.attrHistory.push(JSON.stringify(S.attrs)); delete S.attrs[slot]; sfx.pop(); render3(); refreshFrame(); }
   else toast("Pick an attribute card first.");
 }
+$("benchActions").addEventListener("pointerdown", (e) => {
+  if (S.stage !== 3) return;
+  const c = e.target.closest(".acard");
+  if (c) startDrag(e, c, "card");
+});
 $("benchBody").addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("slot")) { e.preventDefault(); tapSlot(e.target.dataset.slot); }
 });
@@ -645,6 +769,7 @@ function premiere() {
     <div class="browser"><div class="br-bar"><i></i><i></i><i></i><span class="br-tab">${$("tabTitle").textContent}</span></div><div class="br-url">🔒 quizmas-event-day.netlify.app</div><div class="br-view"><iframe sandbox="allow-scripts" title="Your finished webpage"></iframe></div></div>
     <button class="btn btn-gold" id="toScore">See my score ›</button>`;
   $("game").appendChild(o);
+  say("Your page is live! Click the menu, the Register link and the Join button to test it.", "happy");
   o.querySelector("iframe").srcdoc = pageHtml({ ...pageNow(), attrs: S.attrs, baseHref: BASE });
   gsap.from(o.querySelector(".browser"), { scale: 0.85, opacity: 0, duration: 0.45, ease: "back.out(1.6)" });
   sfx.fanfare();
@@ -687,6 +812,8 @@ async function finishGame() {
   $("attemptTag").textContent = `${S.official ? "OFFICIAL SCORE" : `PRACTICE ROUND ${S.attempt - 1} · NOT COUNTED`} · ${S.grade.label.toUpperCase()} · ${S.band.name.toUpperCase()} LEVEL`;
   $("levelTitle").textContent = S.result.level;
   $("resultsName").textContent = S.player.name;
+  const placedN = SC.allBlocks(set).length - S.tray.length;
+  $("statusLine").innerHTML = `🧱 ${firstTry}/${set.items.length} tags right first time · 📦 ${placedN}/${SC.allBlocks(set).length} blocks placed · 🏷️ ${labelsOk}/${set.zones.length} sections named · 🔧 ${attrs.right}/${attrs.n} attributes · 👁 Preview ${allPlaced && allAttrs ? "working ✔" : "incomplete"}${S.bestStreak >= 2 ? ` · 🔥 best streak ${S.bestStreak}` : ""}`;
   $("fbGood").textContent = fb.good;
   $("fbWork").textContent = fb.work;
   const rows = [["HTML elements", elements, 30], ["Page structure & order", structure.score, 25], ["Attributes", attrs.score, 25], ["Semantic sections & preview", semantic, 10], ["Completion", completion, 10]];
