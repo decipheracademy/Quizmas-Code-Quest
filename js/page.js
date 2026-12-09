@@ -13,7 +13,7 @@ export const BLOCKS = {
   image: { tag: "img", void: true, name: "Event picture", slots: [{ id: "img-src", want: "src", value: "quizmas-hall.svg" }, { id: "img-alt", want: "alt", value: "Students cheering at the Quizmas hall" }] },
   button: { tag: "button", text: "Join the fun", name: "Join button", slots: [{ id: "btn-class", want: "class", value: "big-btn" }] },
   link: { tag: "a", text: "Register now", name: "Register link", slots: [{ id: "a-href", want: "href", value: "register.html" }] },
-  input: { tag: "input", void: true, name: "Quizmas ID box", slots: [{ id: "in-type", want: "type", value: "text" }], fixed: ' placeholder="Your Quizmas ID"' },
+  input: { tag: "input", void: true, name: "Name box", slots: [{ id: "in-type", want: "type", value: "text" }], fixed: ' placeholder="Your name"' },
   footer: { tag: "p", text: "© 2026 Decipher Academy · Quizmas Season 3", name: "Footer line" },
 };
 
@@ -26,7 +26,7 @@ export const ITEMS = {
   list: { block: "list", code: '<▢>\n  <li>Coding challenge</li>\n  <li>Design contest</li>\n</▢>', need: "A bullet-point list of the activities", icon: "📋", answer: "ul", easy: ["h1", "img"], hard: ["li", "list", "bullet"] },
   button: { block: "button", code: '<▢>Join the fun</▢>', need: "A button people can press to join in", icon: "🔘", answer: "button", easy: ["p", "h1"], hard: ["btn", "click", "press"] },
   link: { block: "link", code: '<▢ href="register.html">Register now</▢>', need: "A link that opens the registration page", icon: "🔗", answer: "a", easy: ["p", "img"], hard: ["link", "href", "url"] },
-  input: { block: "input", code: '<▢ type="text" placeholder="Your Quizmas ID">', need: "A box where visitors type their Quizmas ID", icon: "⌨️", answer: "input", easy: ["p", "h1"], hard: ["textbox", "type", "form"] },
+  input: { block: "input", code: '<▢ type="text" placeholder="Your name">', need: "A box where visitors type their name", icon: "⌨️", answer: "input", easy: ["p", "h1"], hard: ["textbox", "type", "form"] },
   headTag: { block: null, code: '<html>\n  <▢>\n    <title>Quizmas Event Day</title>\n  </▢>\n  <body> … </body>\n</html>', need: "The part of the page that holds page information, like the tab <title>. It isn't shown on the page.", icon: "🧠", answer: "head", easy: ["body", "footer"], hard: ["header", "body", "footer"] },
   voidTag: { block: null, code: '<▢ src="quizmas-hall.svg" alt="Students cheering">\n<!-- no closing tag needed! -->', need: "Which element is “empty” (void): it never has a closing tag?", icon: "🚪", answer: "img", easy: ["p", "h1"], hard: ["p", "ul", "button"] },
   tabTitle: { block: "tabTitle", code: '<head>\n  <▢>Quizmas Event Day</▢>\n</head>', need: "The page name shown on the browser tab (not on the page itself)", icon: "🗂️", answer: "title", easy: ["h1", "p"], hard: ["h1", "head", "header"] },
